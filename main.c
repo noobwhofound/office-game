@@ -2,9 +2,17 @@
 #include "levels.h"         /* MAP_H, MAP_W, ROOMS, SPAWN, ... */
 #include "levels_inoutput.h"
 #include <stdlib.h>
+#include <math.h>
 
-#define LEVEL 0             /* "level 1" of the doc is 0 here */
-#define TOP 2               /* the map starts at this row of the screen */
+#define LEVEL 3             /* "level 1" of the doc is 0 here */
+#define TOP 4               /* the map starts at this row of the screen */
+
+const char WALKABLE_TILES[] = {'#', '.', 'I', 'O', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+const int WALKABLE_TILES_COUNT = sizeof(WALKABLE_TILES) / sizeof(WALKABLE_TILES[0]);
+
+const char MEMORY_TILES[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+const int MEMORY_TILES_COUNT = sizeof(MEMORY_TILES) / sizeof(MEMORY_TILES[0]);
+
 
 char map[MAP_H][MAP_W];
 
@@ -148,11 +156,17 @@ void draw_map(void)
 
 int can_walk(int y, int x)
 {
-    return map[y][x] == '.' || map[y][x] == 'I';
+    for (int i = 0; i < WALKABLE_TILES_COUNT; i++) {
+        if (map[y][x] == WALKABLE_TILES[i]) return 1;
+    }
+    return 0;
 }
 
 int main(void)
 {
+    int memory_numbers[20];
+    int memory_has_number[20] = {0};
+
     build_map(LEVEL);
 
     /* Kevin's first cell: corner of his room + place inside the room */
@@ -163,7 +177,6 @@ int main(void)
 
     int input_count;
     int *inputs; 
-
     inputs = generate_inputs(LEVEL, &input_count);
 
     
@@ -172,7 +185,13 @@ int main(void)
     int current = 0;            /* Kevin's number...                     */
     int has_number = 0;         /* ...but only if this is 1              */
 
-    
+    int output_count;
+    int *outputs;
+    outputs = generate_outputs(LEVEL, inputs, input_count, &output_count);
+
+    int outputed = 0;
+
+    int points = 50;
 
     initscr();
     cbreak();
@@ -182,11 +201,14 @@ int main(void)
     int key = 0;
     while (key != 'q') {
         erase();
-        mvprintw(0, 0, "Moves: %d   (wasd = move, i = pick up, q = quit)", moves);
+        mvprintw(0, 0, "%s   Task: %s", LEVEL_NAME[LEVEL], LEVEL_TASK[LEVEL]);
+        mvprintw(1, 0, "Moves: %d   (wasd = move, i = pick up, q = quit)", moves);
         if (has_number)
-            mvprintw(1, 0, "Current: %d   Inputs left: %d", current, input_count - taken);
+            mvprintw(2, 0, "Current: %d   Inputs left: %d", current, input_count - taken);
         else
-            mvprintw(1, 0, "Current: _   Inputs left: %d", input_count - taken);
+            mvprintw(2, 0, "Current: _   Inputs left: %d", input_count - taken);
+        points = 50 + (10 * outputed) - (moves / 20);
+        mvprintw(3, 0, "Points: %d   Outputs: %d / %d", points, outputed, output_count);
         draw_map();
         mvaddch(TOP + ky, kx, '@');     /* after the map, so he is on top */
         refresh();
@@ -212,10 +234,71 @@ int main(void)
             has_number = 1;
             taken++;
         }
+
+        else if (key == 'o' && map[ky][kx] == 'O') {
+            if (outputs[outputed] == current) {
+                outputed++;
+            }
+            else {
+                erase();
+                mvprintw(MAP_H / 2, (MAP_W - 9) / 2, "You Lost!");
+                refresh();
+                break;
+            }
+        }
+
+        else if (key == 'm') {
+            for (int i = 0; i < MEMORY_TILES_COUNT; i++) {
+                if (MEMORY_TILES[i] == map[ky][kx]) {
+                    if (has_number) {
+                        memory_numbers[i] = current;
+                        memory_has_number[i] = 1;
+                    }
+                    break;
+                }
+            }
+        }
+
+        else if (key == '+') {
+            for (int i = 0; i < MEMORY_TILES_COUNT; i++) {
+                if (MEMORY_TILES[i] == map[ky][kx]) { 
+                    if (has_number && memory_has_number[i]) 
+                        current += memory_numbers[i];
+                    break;
+                }
+            }
+        }
+
+        else if (key == '-') {
+            for (int i = 0; i < MEMORY_TILES_COUNT; i++) {
+                if (MEMORY_TILES[i] == map[ky][kx]) { 
+                    if (has_number && memory_has_number[i]) 
+                        current -= memory_numbers[i];
+                    break;
+                }
+            }
+        }
+                
+            
+         
+
+        if (points < 0) {
+            erase();
+            mvprintw(MAP_H / 2, (MAP_W - 9) / 2, "You Lost!");
+            refresh();
+            break;
+        }
+
+        if (outputed == output_count) {
+            erase();
+            mvprintw(MAP_H / 2, (MAP_W - 8) / 2, "You Won!");
+            refresh();
+            break;
+        }
     
-        /* TODO (students): o, m, +, -, r, win and lose */
     }
 
+    getch();
     free(inputs);
     endwin();
     return 0;
