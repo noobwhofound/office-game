@@ -1,5 +1,7 @@
 #include <ncurses.h>
 #include "levels.h"         /* MAP_H, MAP_W, ROOMS, SPAWN, ... */
+#include "levels_inoutput.h"
+#include <stdlib.h>
 
 #define LEVEL 0             /* "level 1" of the doc is 0 here */
 #define TOP 2               /* the map starts at this row of the screen */
@@ -45,10 +47,6 @@ void put_in_room(int level, int room, int y, int x, char c)
     map[ROOMS[r][2] + y][ROOMS[r][3] + x] = c;
 }
 
-int min(int a, int b){
-    return (a < b) ? a : b;
-}
-
 int max(int a, int b) {
     return (a > b) ? a : b;
 }
@@ -71,15 +69,15 @@ void place_till(int y1, int x1, int y2, int x2, char c) {
 
 void door_pos(int level, int room, int side, int pos, int *y, int *x) {
     int r = find_room(level, room);
-    int yTop = ROOMS[r][2];
-    int xLeft = ROOMS[r][3];
+    int y_top = ROOMS[r][2];
+    int x_left = ROOMS[r][3];
     int h = ROOMS[r][4];
     int w = ROOMS[r][5];
 
-    if (side == UP)    { *y = yTop - 1;  *x = xLeft + pos; }
-    if (side == DOWN)  { *y = yTop + h;  *x = xLeft + pos; }
-    if (side == LEFT)  { *y = yTop + pos; *x = xLeft - 1; }
-    if (side == RIGHT) { *y = yTop + pos; *x = xLeft + w; }
+    if (side == UP)    { *y = y_top - 1;  *x = x_left + pos; }
+    if (side == DOWN)  { *y = y_top + h;  *x = x_left + pos; }
+    if (side == LEFT)  { *y = y_top + pos; *x = x_left - 1; }
+    if (side == RIGHT) { *y = y_top + pos; *x = x_left + w; }
 }
 
 void draw_corridor(int level, int roomA, int sideA, int posA, int roomB, int sideB, int posB, int bends, int y1, int x1, int y2, int x2) {
@@ -163,12 +161,18 @@ int main(void)
     int kx = ROOMS[r][3] + SPAWN[LEVEL][2];
     int moves = 0;
 
-    int inputs[3] = {4, 7, 2};  /* TODO (students): make these random */
-    int input_count = 3;
+    int input_count;
+    int *inputs; 
+
+    inputs = generate_inputs(LEVEL, &input_count);
+
+    
     int taken = 0;              /* how many inputs are already picked up */
 
     int current = 0;            /* Kevin's number...                     */
     int has_number = 0;         /* ...but only if this is 1              */
+
+    
 
     initscr();
     cbreak();
@@ -208,10 +212,11 @@ int main(void)
             has_number = 1;
             taken++;
         }
-
+    
         /* TODO (students): o, m, +, -, r, win and lose */
     }
 
+    free(inputs);
     endwin();
     return 0;
 }
