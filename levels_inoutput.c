@@ -100,7 +100,7 @@ int *generate_outputs(int level, int arr[], int arr_size, int *return_size) {
             *return_size = arr_size / 2;
             int *return_arr = (int *)malloc(*return_size * sizeof(int));
             int cnt = 0;
-            for (int i = 0; i < *return_size; i += 2) {
+            for (int i = 0; i < arr_size; i += 2) {
                 return_arr[cnt] = arr[i] + arr[i + 1];
                 cnt++; 
             }
