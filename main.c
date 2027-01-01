@@ -3,169 +3,31 @@
 #include "levels_inoutput.h"
 #include <stdlib.h>
 #include <math.h>
-
-#define LEVEL 3             /* "level 1" of the doc is 0 here */
-#define TOP 4               /* the map starts at this row of the screen */
-
-const char WALKABLE_TILES[] = {'#', '.', 'I', 'O', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-const int WALKABLE_TILES_COUNT = sizeof(WALKABLE_TILES) / sizeof(WALKABLE_TILES[0]);
-
-const char MEMORY_TILES[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-const int MEMORY_TILES_COUNT = sizeof(MEMORY_TILES) / sizeof(MEMORY_TILES[0]);
+#include "draw.h"
 
 
-char map[MAP_H][MAP_W];
-
-void clear_map(void)
-{
-    for (int y = 0; y < MAP_H; y++)
-        for (int x = 0; x < MAP_W; x++)
-            map[y][x] = ' ';
-}
-
-/* (y, x) is the top-left FLOOR cell, h and w are the floor size.
- * The walls are one cell around the floor.                        */
-void add_room(int y, int x, int h, int w)
-{
-    for (int i = y - 1; i <= y + h; i++) {
-        for (int j = x - 1; j <= x + w; j++) {
-            if (i == y - 1 || i == y + h)
-                map[i][j] = '-';
-            else if (j == x - 1 || j == x + w)
-                map[i][j] = '|';
-            else
-                map[i][j] = '.';
-        }
-    }
-}
-
-/* which row of ROOMS is room `id` of `level`? */
-int find_room(int level, int id)
-{
-    for (int i = 0; i < ROOM_COUNT; i++)
-        if (ROOMS[i][0] == level && ROOMS[i][1] == id)
-            return i;
-    return -1;
-}
-
-/* (y, x) is inside the room, so we add the corner of the room */
-void put_in_room(int level, int room, int y, int x, char c)
-{
-    int r = find_room(level, room);
-    map[ROOMS[r][2] + y][ROOMS[r][3] + x] = c;
-}
-
-int max(int a, int b) {
-    return (a > b) ? a : b;
-}
-
-void place_till(int y1, int x1, int y2, int x2, char c) {
-    if (y1 == y2) {
-        int mn = min(x1, x2);
-        int mx = max(x1, x2);
-        for (int i = mn; i <= mx; i++) {
-            map[y1][i] = c;
-        }
-        return;
-    }
-    int mn = min(y1, y2);
-    int mx = max(y1, y2);
-    for (int i = mn; i <= mx; i++) {
-        map[i][x1] = c;
-    }
-}
-
-void door_pos(int level, int room, int side, int pos, int *y, int *x) {
-    int r = find_room(level, room);
-    int y_top = ROOMS[r][2];
-    int x_left = ROOMS[r][3];
-    int h = ROOMS[r][4];
-    int w = ROOMS[r][5];
-
-    if (side == UP)    { *y = y_top - 1;  *x = x_left + pos; }
-    if (side == DOWN)  { *y = y_top + h;  *x = x_left + pos; }
-    if (side == LEFT)  { *y = y_top + pos; *x = x_left - 1; }
-    if (side == RIGHT) { *y = y_top + pos; *x = x_left + w; }
-}
-
-void draw_corridor(int level, int roomA, int sideA, int posA, int roomB, int sideB, int posB, int bends, int y1, int x1, int y2, int x2) {
-    int y, x;
-    door_pos(level, roomA, sideA, posA, &y, &x);
-
-    if (bends) {
-        place_till(y, x, y1, x1, '#');
-        bends--;
-        y = y1;
-        x = x1;
-    }
-    if (bends) {
-        place_till(y, x, y2, x2, '#');
-        bends--;
-        y = y2;
-        x = x2;
-    }
-
-    int yb, xb;
-    door_pos(level, roomB, sideB, posB, &yb, &xb);
-    place_till(y, x, yb, xb, '#');
-}
+#define PINK 200 // kevin
+#define DARK_GRAY 236 // background
+#define LIGHT_GRAY 244 // texts
+#define AQUA 87 // walls 
+#define BLUE 26 // desks
+#define RED 160 // npcs
+#define GREEN 76 // corridors
+#define YELLOW 226 // input
+#define ORANGE 208 // output
+#define BLACK 0
+#define WHITE 15
 
 
-void build_map(int level)
-{
-    clear_map();
+// gcc main.c draw.c levels_inoutput.c -o main -lncurses
 
-    for (int i = 0; i < ROOM_COUNT; i++)
-        if (ROOMS[i][0] == level)
-            add_room(ROOMS[i][2], ROOMS[i][3], ROOMS[i][4], ROOMS[i][5]);
-
-    put_in_room(level, INPUT[level][0], INPUT[level][1], INPUT[level][2], 'I');
-    put_in_room(level, OUTPUT[level][0], OUTPUT[level][1], OUTPUT[level][2], 'O');
-
-    for (int i = 0; i < MEMORY_COUNT; i++) {
-        if (MEMORY[i][0] == level) {
-            char c;
-            if (MEMORY[i][1] > 9) 
-                c = MEMORY[i][1] + 'A' - 10;
-            else 
-                c = MEMORY[i][1] + '0';
-            put_in_room(level, MEMORY[i][2], MEMORY[i][3], MEMORY[i][4], c);
-        }
-    }
-
-    for (int i = 0; i < NPC_COUNT; i++) 
-        if (NPC[i][0] == level)
-            put_in_room(level, NPC[i][1], NPC[i][2], NPC[i][3], NPC[i][4]);  
-
-        
-    for (int i = 0; i < CORRIDOR_COUNT; i++) {
-        int y, x, r;
-        if (CORRIDORS[i][0] == level) {
-            draw_corridor(CORRIDORS[i][0], CORRIDORS[i][1], CORRIDORS[i][2], CORRIDORS[i][3], CORRIDORS[i][4], CORRIDORS[i][5], CORRIDORS[i][6], CORRIDORS[i][7], CORRIDORS[i][8], CORRIDORS[i][9], CORRIDORS[i][10], CORRIDORS[i][11]);
-        }
-    }     
-}
-
-
-void draw_map(void)
-{
-    for (int y = 0; y < MAP_H; y++)
-        for (int x = 0; x < MAP_W; x++)
-            mvaddch(TOP + y, x, map[y][x]);
-}
-
-int can_walk(int y, int x)
-{
-    for (int i = 0; i < WALKABLE_TILES_COUNT; i++) {
-        if (map[y][x] == WALKABLE_TILES[i]) return 1;
-    }
-    return 0;
-}
 
 int main(void)
 {
     int memory_numbers[20];
     int memory_has_number[20] = {0};
+
+    int LEVEL = 1; 
 
     build_map(LEVEL);
 
@@ -197,21 +59,136 @@ int main(void)
     cbreak();
     noecho();
     curs_set(0);
+    start_color();
+    init_pair(1, WHITE, PINK);
+    init_pair(2, WHITE, DARK_GRAY);
+    init_pair(3, LIGHT_GRAY, DARK_GRAY);
+    init_pair(4, AQUA, DARK_GRAY);
+    init_pair(5, BLUE, DARK_GRAY);
+    init_pair(6, RED, DARK_GRAY);
+    init_pair(7, GREEN, DARK_GRAY);
+    init_pair(8, BLACK, YELLOW);
+    init_pair(9, WHITE, ORANGE);
+    init_pair(10, YELLOW, DARK_GRAY);
+    init_pair(11, ORANGE, DARK_GRAY);
+
+    bkgd(COLOR_PAIR(2));
+
+    int desks_window_size = COLS - MAX_NAME_LEN - 21;
+    int inputs_window_size = MAX_NAME_LEN + 5;
+
+    WINDOW *w_points = newwin(3, MAX_NAME_LEN + 20, 0, 0);
+    WINDOW *w_current = newwin(3, 15, 3, 0);    // nlines, ncols, begin_y, begin_x
+    WINDOW *w_desks   = newwin(9, desks_window_size, 0, MAX_NAME_LEN + 21);
+    WINDOW *w_input   = newwin(6, inputs_window_size, 3, 16);
+    WINDOW *w_output  = newwin(3, 15, 6, 0);
+    WINDOW *w_map     = newwin(MAP_H + 2, MAP_W + 2, 10, 1);
+    WINDOW *w_message = newwin(MAP_H + 2, COLS - MAP_W - 3, 10, MAP_W + 4); 
+
+    wbkgd(w_points, COLOR_PAIR(2));
+    wbkgd(w_current, COLOR_PAIR(2));
+    wbkgd(w_desks, COLOR_PAIR(2));
+    wbkgd(w_input, COLOR_PAIR(2));
+    wbkgd(w_output, COLOR_PAIR(2));
+    wbkgd(w_map, COLOR_PAIR(2));
+    wbkgd(w_message, COLOR_PAIR(2));
 
     int key = 0;
     while (key != 'q') {
-        erase();
-        mvprintw(0, 0, "%s   Task: %s", LEVEL_NAME[LEVEL], LEVEL_TASK[LEVEL]);
-        mvprintw(1, 0, "Moves: %d   (wasd = move, i = pick up, q = quit)", moves);
-        if (has_number)
-            mvprintw(2, 0, "Current: %d   Inputs left: %d", current, input_count - taken);
-        else
-            mvprintw(2, 0, "Current: _   Inputs left: %d", input_count - taken);
+        werase(w_points);
+        werase(w_current);
+        werase(w_desks);
+        werase(w_input);
+        werase(w_output);
+        werase(w_map);
+        werase(w_message);
+
+        wattron(w_points, COLOR_PAIR(3));
+        box(w_points, 0, 0);
+        wattroff(w_points, COLOR_PAIR(3));
+
+        wattron(w_current, COLOR_PAIR(3));
+        box(w_current, 0, 0);
+        wattroff(w_current, COLOR_PAIR(3));
+
+        wattron(w_desks, COLOR_PAIR(3));
+        box(w_desks, 0, 0);
+        wattroff(w_desks, COLOR_PAIR(3));
+
+        wattron(w_input, COLOR_PAIR(3));
+        box(w_input, 0, 0);
+        wattroff(w_input, COLOR_PAIR(3));
+
+        wattron(w_output, COLOR_PAIR(3));
+        box(w_output, 0, 0);
+        wattroff(w_output, COLOR_PAIR(3));
+
+        wattron(w_map, COLOR_PAIR(3));
+        box(w_map, 0, 0);
+        wattroff(w_map, COLOR_PAIR(3));
+
+        wattron(w_message, COLOR_PAIR(3));
+        box(w_message, 0, 0);
+        wattroff(w_message, COLOR_PAIR(3));
+
+        wattrset(w_points, COLOR_PAIR(3));
         points = 50 + (10 * outputed) - (moves / 20);
-        mvprintw(3, 0, "Points: %d   Outputs: %d / %d", points, outputed, output_count);
-        draw_map();
-        mvaddch(TOP + ky, kx, '@');     /* after the map, so he is on top */
-        refresh();
+        mvwprintw(w_points, 0, 2, "Level : %d", LEVEL + 1);
+        wattrset(w_points, COLOR_PAIR(2));
+        mvwprintw(w_points, 1, 1, "%s", LEVEL_NAME[LEVEL]);
+        mvwprintw(w_points, 1, MAX_NAME_LEN + 20 - 12, "Points : %d", points);
+
+        wattrset(w_current, COLOR_PAIR(3));
+        mvwprintw(w_current, 0, 2, "Current");
+        wattrset(w_current, COLOR_PAIR(2));
+        if (has_number)
+            mvwprintw(w_current, 1, 1, "%d", current);
+        else
+            mvwprintw(w_current, 1, 1, "-");
+
+        
+        
+        wattrset(w_desks, COLOR_PAIR(3));
+        mvwprintw(w_desks, 0, 2, "Desks");
+        wattrset(w_desks, COLOR_PAIR(5));
+        for (int i = 0; i < MEMORY_TILES_COUNT; i++) {
+            if (memory_has_number[i]) 
+                mvwprintw(w_desks, (i / 3) + 1, (i % 3) * (desks_window_size / 3) + 1, "%c:%d ", MEMORY_TILES[i], memory_numbers[i]);
+            else 
+                mvwprintw(w_desks, (i / 3) + 1, (i % 3) * (desks_window_size / 3) + 1, "%c:-", MEMORY_TILES[i]);
+        }
+
+        wattrset(w_input, COLOR_PAIR(3));
+        mvwprintw(w_input, 0, 2, "Inputs");
+        wattrset(w_input, COLOR_PAIR(10));
+        for (int i = 0; i < input_count - taken; i++) {
+            mvwprintw(w_input, (i / 10) + 1, (i % 10) * (inputs_window_size / 10) + 1, "%d", inputs[i + taken]);
+        }
+        wattrset(w_input, COLOR_PAIR(3));
+        mvwprintw(w_input, 4, inputs_window_size - 9, "%d left", input_count - taken);
+        
+        wattrset(w_output, COLOR_PAIR(3));
+        mvwprintw(w_output, 0, 2, "Outputs");
+        wattrset(w_output, COLOR_PAIR(11));
+        mvwprintw(w_output, 1, 1, "%d / %d", outputed, output_count);
+
+        draw_map(w_map);
+        wattron(w_map, COLOR_PAIR(1));
+        mvwaddch(w_map, ky + 1, kx + 1, '@');     /* after the map, so he is on top */
+        wattroff(w_map, COLOR_PAIR(1));
+
+        wattrset(w_message, COLOR_PAIR(3));
+        mvwprintw(w_message, 0, 2, "Message");
+        wattrset(w_message, COLOR_PAIR(2));
+        mvwprintw(w_message, 1, 1, "%s", LEVEL_TASK[LEVEL]);
+        
+        wrefresh(w_points);
+        wrefresh(w_current);
+        wrefresh(w_desks);
+        wrefresh(w_input);
+        wrefresh(w_output);
+        wrefresh(w_map);
+        wrefresh(w_message);
 
         key = getch();
 
@@ -300,6 +277,7 @@ int main(void)
 
     getch();
     free(inputs);
+    free(outputs);
     endwin();
     return 0;
 }
