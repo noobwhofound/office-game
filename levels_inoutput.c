@@ -11,7 +11,6 @@ int rand_range(int a, int b) {
 }
 
 int *generate_inputs(int level, int *arr_size) {
-    srand(time(NULL));
     switch (level) {
         case 0 : {
             *arr_size = rand_range(3, 5);

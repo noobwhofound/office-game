@@ -151,9 +151,7 @@ void build_map(int level)
 
     for (int i = 0; i < CORRIDOR_COUNT; i++) {
         if (CORRIDORS[i][0] == level) {
-            draw_corridor(CORRIDORS[i][0], CORRIDORS[i][1], CORRIDORS[i][2], CORRIDORS[i][3],
-                          CORRIDORS[i][4], CORRIDORS[i][5], CORRIDORS[i][6], CORRIDORS[i][7],
-                          CORRIDORS[i][8], CORRIDORS[i][9], CORRIDORS[i][10], CORRIDORS[i][11]);
+            draw_corridor(CORRIDORS[i][0], CORRIDORS[i][1], CORRIDORS[i][2], CORRIDORS[i][3], CORRIDORS[i][4], CORRIDORS[i][5], CORRIDORS[i][6], CORRIDORS[i][7], CORRIDORS[i][8], CORRIDORS[i][9], CORRIDORS[i][10], CORRIDORS[i][11]);
         }
     }
 }

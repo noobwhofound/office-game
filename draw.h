@@ -14,7 +14,7 @@ extern int find_room(int level, int id);
 extern void put_in_room(int level, int room, int y, int x, char c);
 extern int max(int a, int b);
 extern void place_till(int y1, int x1, int y2, int x2, char c);
-extern void door_pos(int level, int room, int side, int pos, int *y, int *x);
+void door_pos(int level, int room, int side, int pos, int *y, int *x, int *ny, int *nx);
 extern void draw_corridor(int level, int roomA, int sideA, int posA, int roomB, int sideB, int posB, int bends, int y1, int x1, int y2, int x2);
 extern void build_map(int level);
 void draw_map(WINDOW *w_map);

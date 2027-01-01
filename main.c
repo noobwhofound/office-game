@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "draw.h"
+#include <time.h>
 
 
 #define PINK 200 // kevin
@@ -24,6 +25,7 @@
 
 int main(void)
 {
+    srand(time(NULL));
     int memory_numbers[20];
     int memory_has_number[20] = {0};
 
@@ -212,7 +214,7 @@ int main(void)
             taken++;
         }
 
-        else if (key == 'o' && map[ky][kx] == 'O') {
+        else if (key == 'o' && map[ky][kx] == 'O' && has_number) {
             if (outputs[outputed] == current) {
                 outputed++;
             }
@@ -275,7 +277,6 @@ int main(void)
     
     }
 
-    getch();
     free(inputs);
     free(outputs);
     endwin();
